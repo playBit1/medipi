@@ -244,6 +244,17 @@ class MediPiDispenser:
         # Setup event handlers
         self.setup_events()
 
+    def format_time_12hr(self, hour):
+        """Convert 24-hour time to 12-hour format with AM/PM"""
+        if hour == 0:
+            return "12:00 AM"
+        elif hour < 12:
+            return f"{hour}:00 AM"
+        elif hour == 12:
+            return "12:00 PM"
+        else:
+            return f"{hour - 12}:00 PM"
+
     def setup_events(self):
         """Set up event handlers"""
         self.events.subscribe("mqtt_connected", self.on_mqtt_connected)
@@ -586,7 +597,7 @@ class MediPiDispenser:
             if (current_hour == schedule_hour and current_minute >= 45) or (
                 current_hour == (schedule_hour - 1) % 24 and current_minute >= 45
             ):
-                upcoming_text = f"Med due at {schedule_hour}:00"
+                upcoming_text = f"Med due at {self.format_time_12hr(schedule_hour)}"
                 break
 
         self.display.update_display(
