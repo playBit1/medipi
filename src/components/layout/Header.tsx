@@ -1,6 +1,7 @@
 'use client';
 
 import { signOut, useSession } from 'next-auth/react';
+import ThemeToggle from './ThemeToggle';
 
 export default function Header() {
   const { data: session } = useSession();
@@ -27,27 +28,33 @@ export default function Header() {
         </div>
       </div>
       <div className='flex-none'>
-        {session?.user && (
-          <div className='dropdown dropdown-end'>
-            <label
-              tabIndex={0}
-              className='btn btn-ghost btn-circle avatar placeholder'>
-              <div className='bg-neutral text-neutral-content rounded-full w-10'>
-                <span className='content-center'>
-                  {session.user.name?.charAt(0) || 'U'}
-                </span>
-              </div>
-            </label>
-            <ul
-              tabIndex={0}
-              className='menu menu-sm dropdown-content mt-3 z-[1] p-2 shadow bg-base-100 rounded-box w-52'>
-              <li className='p-2 text-sm opacity-70'>{session.user.email}</li>
-              <li>
-                <a onClick={() => signOut()}>Logout</a>
-              </li>
-            </ul>
-          </div>
-        )}
+        <div className='flex items-center gap-2'>
+          {/* Theme Toggle */}
+          <ThemeToggle />
+
+          {/* User Menu */}
+          {session?.user && (
+            <div className='dropdown dropdown-end'>
+              <label
+                tabIndex={0}
+                className='btn btn-ghost btn-circle avatar placeholder'>
+                <div className='bg-neutral text-neutral-content rounded-full w-10'>
+                  <span className='content-center'>
+                    {session.user.name?.charAt(0) || 'U'}
+                  </span>
+                </div>
+              </label>
+              <ul
+                tabIndex={0}
+                className='menu menu-sm dropdown-content mt-3 z-[1] p-2 shadow bg-base-100 rounded-box w-52'>
+                <li className='p-2 text-sm opacity-70'>{session.user.email}</li>
+                <li>
+                  <a onClick={() => signOut()}>Logout</a>
+                </li>
+              </ul>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );
