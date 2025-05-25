@@ -76,24 +76,6 @@ parser.add_argument(
 parser.add_argument(
     "--chambers", "-c", help="Custom chamber numbers (comma-separated, e.g., 1,3,5)"
 )
-parser.add_argument(
-    "--auth",
-    "-a",
-    action="store_true",
-    help="Require RFID authentication (default: bypass authentication)",
-)
-parser.add_argument(
-    "--hardware-test",
-    "-t",
-    action="store_true",
-    help="Run hardware test instead of dispensing test",
-)
-parser.add_argument(
-    "--component",
-    choices=["all", "display", "audio", "rfid", "servo"],
-    default="all",
-    help="Component to test in hardware test mode",
-)
 
 args = parser.parse_args()
 
@@ -103,45 +85,6 @@ print(f"Testing dispenser: {SERIAL_NUMBER}")
 # Topics
 COMMAND_TOPIC = f"medipi/dispensers/{SERIAL_NUMBER}/commands"
 LOGS_TOPIC = f"medipi/dispensers/{SERIAL_NUMBER}/logs"
-
-# If running hardware test, send that command instead
-if args.hardware_test:
-    test_command = {"action": "test_hardware", "component": args.component}
-
-    # Connect to MQTT and send command
-    client = mqtt.Client()
-
-    def on_connect(client, userdata, flags, rc):
-        print(f"Connected with result code {rc}")
-        if rc == 0:
-            # Subscribe to logs
-            client.subscribe(LOGS_TOPIC)
-            # Send command
-            client.publish(COMMAND_TOPIC, json.dumps(test_command), qos=1)
-            print(f"Sent hardware test command: {json.dumps(test_command)}")
-
-    def on_message(client, userdata, msg):
-        try:
-            payload = json.loads(msg.payload)
-            print(f"Received log: {json.dumps(payload, indent=2)}")
-        except:
-            print(f"Received message on {msg.topic}: {msg.payload}")
-
-    client.on_connect = on_connect
-    client.on_message = on_message
-
-    print(f"Connecting to MQTT broker at {HUB_IP}:{MQTT_PORT}...")
-    client.connect(HUB_IP, MQTT_PORT, 60)
-    client.loop_start()
-
-    try:
-        time.sleep(30)  # Wait for test to complete
-    except KeyboardInterrupt:
-        print("Interrupted by user")
-
-    client.loop_stop()
-    client.disconnect()
-    sys.exit(0)
 
 # Get chambers to test
 chambers_to_test = None
@@ -193,9 +136,9 @@ for i, chamber in enumerate(chambers_to_test):
 
 # Generate a test schedule using web app format (no separate medications array)
 test_schedule = {
-    "id": str(uuid.uuid4()),
-    "patientName": "Bing Chillin",
-    "patientId": "patient123",
+    "id": "fed51547-f1e6-485a-9df8-51acfb75d934",
+    "patientName": "Binul Test",
+    "patientId": "f101cb0d-d6e6-4082-9e54-27a998330505",
     "time": 12,  # Noon
     "isActive": True,
     "startDate": "2025-05-01T00:00:00Z",
@@ -208,7 +151,6 @@ test_schedule = {
 dispense_command = {
     "action": "dispense",
     "schedule": test_schedule,
-    "authorized": not args.auth,  # Bypass authentication unless --auth flag is set
 }
 
 
@@ -243,10 +185,9 @@ client.loop_start()
 time.sleep(2)
 
 print(f"Sending dispense command for chambers: {chambers_to_test}")
-if args.auth:
-    print("RFID authentication required - have your tag ready!")
-else:
-    print("RFID authentication bypassed")
+
+print("RFID authentication required - have your tag ready!")
+
 
 # Print summary of what will be dispensed
 print("\nDispensing the following medications:")
@@ -263,7 +204,7 @@ print("\nCommand sent! Waiting for logs...")
 
 # Wait for logs
 try:
-    time.sleep(30)  # Wait for the dispense operation to complete and logs to arrive
+    time.sleep(20)  # Wait for the dispense operation to complete and logs to arrive
 except KeyboardInterrupt:
     print("Interrupted by user")
 

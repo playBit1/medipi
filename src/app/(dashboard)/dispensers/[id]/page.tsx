@@ -695,13 +695,6 @@ export default function DispenserDetailPage() {
           <div className='space-y-6'>
             <div className='flex justify-between items-center'>
               <h2 className='text-xl font-semibold'>Dispenser Logs</h2>
-              {dispenser.dispenserLogs.length > 0 && (
-                <Link
-                  href={`/dispensers/${dispenserId}/logs`}
-                  className='btn btn-outline btn-sm'>
-                  View All Logs
-                </Link>
-              )}
             </div>
 
             {dispenser.dispenserLogs.length > 0 ? (
