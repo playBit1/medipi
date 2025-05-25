@@ -346,14 +346,15 @@ class MediPiDispenser:
     def connect(self):
         """Connect to MQTT broker"""
         try:
-            print(
-                f"Connecting to MQTT broker at {self.config.get('mqtt', 'broker_host')}:{self.config.get('mqtt', 'broker_port')}"
-            )
-            self.display.update_display(
-                "MQTT",
-                "Connecting",
-                f"To broker: {self.config.get('mqtt', 'broker_host')}",
-            )
+            f"Connecting to MQTT broker at {self.config.get('mqtt', 'broker_host')}:{self.config.get('mqtt', 'broker_port')}"
+            if self.is_connected:
+                print(
+                    self.display.update_display(
+                        "MQTT",
+                        "Connecting",
+                        f"To broker: {self.config.get('mqtt', 'broker_host')}",
+                    )
+                )
 
             self.client.connect(
                 self.config.get("mqtt", "broker_host"),
@@ -439,7 +440,7 @@ class MediPiDispenser:
             self.status = "OFFLINE_AUTONOMOUS"
             self.update_default_display()
         # Regular reconnection attempt handling
-        elif self.reconnect_count > 5:
+        elif self.reconnect_count > 1:
             print(
                 "Multiple reconnection attempts failed. Setting status to OFFLINE_AUTONOMOUS"
             )
@@ -479,6 +480,7 @@ class MediPiDispenser:
                 },
             )
 
+    # Used to Test the dispenser with test_dispenser.py
     @with_error_handling()
     def handle_command(self, payload):
         """Handle command messages"""
@@ -816,7 +818,7 @@ class MediPiDispenser:
                         },
                         qos=0,
                     )
-                    time.sleep(300)
+                    time.sleep(270)
                 else:
                     # Not connected - trigger reconnect if in offline autonomous mode
                     if self.status == "OFFLINE_AUTONOMOUS":
