@@ -116,6 +116,7 @@ export class NodeRedService {
       this.ws.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
+          console.log('Raw data:', data);
           this.notifyListeners(data.type, data.data);
         } catch (error) {
           console.error('Error parsing WebSocket message:', error);

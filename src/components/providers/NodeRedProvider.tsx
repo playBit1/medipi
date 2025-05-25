@@ -9,25 +9,16 @@ import React, {
   useCallback,
 } from 'react';
 import nodeRedService from '@/lib/nodeRed';
-import {
-  DispenserLog,
-  LiveDispenser,
-  PaginatedResponse,
-} from '@/types/dispenser';
+import { LiveDispenser } from '@/types/dispenser';
 
 // Define the context type
 type NodeRedContextType = {
   dispensers: LiveDispenser[];
-  logs: DispenserLog[];
   isLoading: boolean;
   error: string | null;
   refreshDispensers: () => Promise<void>;
   syncSchedules: (dispenserId: string, schedules: any[]) => Promise<any>;
   scanForDispensers: () => Promise<any>;
-  getLogs: (
-    page?: number,
-    pageSize?: number
-  ) => Promise<PaginatedResponse<DispenserLog>>;
 };
 
 // Create the context
@@ -47,7 +38,6 @@ export const NodeRedProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [dispensers, setDispensers] = useState<LiveDispenser[]>([]);
-  const [logs, setLogs] = useState<DispenserLog[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,27 +58,10 @@ export const NodeRedProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, []);
 
-  // Function to get logs with pagination
-  const fetchLogs = useCallback(async (page = 1, pageSize = 10) => {
-    try {
-      setIsLoading(true);
-      const data = await nodeRedService.getLogs(page, pageSize);
-      setLogs(data.items || []);
-      return data;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch logs');
-      console.error('Error fetching logs:', err);
-      throw err;
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
   // Initialize data and WebSocket connection
   useEffect(() => {
     // Fetch initial data
     refreshDispensers();
-    console.log(fetchLogs(1, 10).catch(console.error));
 
     // Subscribe to WebSocket updates for dispensers
     const unsubscribe = nodeRedService.subscribe('dispensers', (data) => {
@@ -102,12 +75,11 @@ export const NodeRedProvider: React.FC<{ children: React.ReactNode }> = ({
       unsubscribe();
       nodeRedService.disconnectWebSocket();
     };
-  }, [refreshDispensers, fetchLogs]);
+  }, [refreshDispensers]);
 
   // Expose all functionality through context
   const contextValue: NodeRedContextType = {
     dispensers,
-    logs,
     isLoading,
     error,
     refreshDispensers,
@@ -143,8 +115,6 @@ export const NodeRedProvider: React.FC<{ children: React.ReactNode }> = ({
         setIsLoading(false);
       }
     },
-
-    getLogs: fetchLogs,
   };
 
   return (

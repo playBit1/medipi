@@ -695,6 +695,31 @@ export default function DispenserDetailPage() {
           <div className='space-y-6'>
             <div className='flex justify-between items-center'>
               <h2 className='text-xl font-semibold'>Dispenser Logs</h2>
+              <button
+                onClick={() => {
+                  fetchDispenserData();
+                }}
+                className='btn btn-ghost btn-sm'
+                disabled={loading}
+                title='Refresh logs'>
+                {loading ? (
+                  <span className='loading loading-spinner loading-xs'></span>
+                ) : (
+                  <svg
+                    xmlns='http://www.w3.org/2000/svg'
+                    className='h-4 w-4'
+                    fill='none'
+                    viewBox='0 0 24 24'
+                    stroke='currentColor'>
+                    <path
+                      strokeLinecap='round'
+                      strokeLinejoin='round'
+                      strokeWidth='2'
+                      d='M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15'
+                    />
+                  </svg>
+                )}
+              </button>
             </div>
 
             {dispenser.dispenserLogs.length > 0 ? (
@@ -704,39 +729,63 @@ export default function DispenserDetailPage() {
                     <tr>
                       <th>Timestamp</th>
                       <th>Schedule</th>
+                      <th>Medications</th>
                       <th>Status</th>
-                      <th>Synced</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {dispenser.dispenserLogs.map((log) => (
-                      <tr key={log.id}>
-                        <td>{formatDate(log.timestamp)}</td>
-                        <td>{formatTime(log.schedule.time)}</td>
-                        <td>
-                          <span
-                            className={`badge ${
-                              log.status === DispensingStatus.COMPLETED
-                                ? 'badge-success'
-                                : log.status === DispensingStatus.MISSED
-                                ? 'badge-error'
-                                : log.status === DispensingStatus.LATE
-                                ? 'badge-warning'
-                                : 'badge-error'
-                            }`}>
-                            {log.status}
-                          </span>
-                        </td>
-                        <td>
-                          <span
-                            className={`badge ${
-                              log.synced ? 'badge-success' : 'badge-warning'
-                            }`}>
-                            {log.synced ? 'Synced' : 'Not Synced'}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
+                    {dispenser.dispenserLogs.map((log) => {
+                      // Parse medications JSON
+                      let medications = [];
+                      try {
+                        medications = JSON.parse(log.medications || '[]');
+                      } catch (e) {
+                        console.error('Error parsing medications:', e);
+                      }
+
+                      return (
+                        <tr key={log.id}>
+                          <td>{formatDate(log.timestamp)}</td>
+                          <td>{formatTime(log.schedule.time)}</td>
+                          <td>
+                            {medications.length > 0 ? (
+                              <div className='space-y-1'>
+                                {medications.map((med: any, index: number) => (
+                                  <div
+                                    key={index}
+                                    className='text-sm'>
+                                    <span className='font-medium'>
+                                      {med.name}
+                                    </span>
+                                    <span className='text-gray-500 ml-1'>
+                                      x{med.amount}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <span className='text-gray-500 text-sm'>
+                                No data
+                              </span>
+                            )}
+                          </td>
+                          <td>
+                            <span
+                              className={`badge ${
+                                log.status === DispensingStatus.COMPLETED
+                                  ? 'badge-success'
+                                  : log.status === DispensingStatus.MISSED
+                                  ? 'badge-error'
+                                  : log.status === DispensingStatus.LATE
+                                  ? 'badge-warning'
+                                  : 'badge-error'
+                              }`}>
+                              {log.status}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
