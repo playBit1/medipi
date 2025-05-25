@@ -39,6 +39,7 @@ export default function DispenserDetailPage() {
   // Fetch dispenser data from database
   useEffect(() => {
     fetchDispenserData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispenserId]);
 
   // Find and update live dispenser data when liveDispensers changes
