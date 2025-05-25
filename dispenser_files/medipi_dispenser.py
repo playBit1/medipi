@@ -805,6 +805,7 @@ class MediPiDispenser:
                         },
                         qos=0,
                     )
+                    time.sleep(300)
                 else:
                     # Not connected - trigger reconnect if in offline autonomous mode
                     if self.status == "OFFLINE_AUTONOMOUS":
@@ -860,7 +861,7 @@ class MediPiDispenser:
                 "OFFLINE MODE", "No connection", "Operating autonomously"
             )
             self.status = "OFFLINE_AUTONOMOUS"
-            time.sleep(2)  # Show the message for 2 seconds
+            time.sleep(2)
         else:
             print("Dispenser service running with MQTT connection")
 
