@@ -363,7 +363,7 @@ class MediPiDispenser:
         """Disconnect from MQTT broker"""
         # Send offline status before disconnecting
         self.set_status("OFFLINE", reason="Controlled Shutdown")
-        time.sleep(1)  # Give time for the message to be sent
+        time.sleep(1)
 
         # Stop the loop and disconnect
         self.client.loop_stop()
@@ -382,7 +382,7 @@ class MediPiDispenser:
                 print("Exiting OFFLINE_AUTONOMOUS mode - broker connection restored")
             self.status = "ONLINE"
 
-            # Define topics map with QoS levels
+            # Define topics map with QoS levels (its all 1 because these are essential for the dashboard to function)
             topics = {
                 f"medipi/dispensers/{SERIAL_NUMBER}/commands": 1,
                 f"medipi/dispensers/{SERIAL_NUMBER}/schedules": 1,

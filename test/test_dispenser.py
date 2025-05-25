@@ -56,7 +56,7 @@ SAMPLES = {
         "description": "Test a realistic medication schedule for a patient",
         "chambers": [1, 2, 4],
         "medications": [
-            {"name": "Lisinopril", "dosageUnit": "pill", "amount": 5},
+            {"name": "Lisinopril", "dosageUnit": "pill", "amount": 2},
             {"name": "Metformin", "dosageUnit": "pill", "amount": 2},
             {"name": "Atorvastatin", "dosageUnit": "pill", "amount": 1},
         ],
