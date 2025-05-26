@@ -1,0 +1,431 @@
+[
+    {
+        "id": "9cad5f5c3b701873",
+        "type": "tab",
+        "label": "MediPi",
+        "disabled": false,
+        "info": "MediPi Medication Dispenser Flow"
+    },
+    {
+        "id": "b84b817933392fd4",
+        "type": "mqtt in",
+        "z": "9cad5f5c3b701873",
+        "name": "Discovery Listener",
+        "topic": "medipi/discovery/#",
+        "qos": "1",
+        "datatype": "auto-detect",
+        "broker": "broker-config",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 210,
+        "y": 100,
+        "wires": [
+            [
+                "889cf1cbe43ec23a"
+            ]
+        ]
+    },
+    {
+        "id": "889cf1cbe43ec23a",
+        "type": "function",
+        "z": "9cad5f5c3b701873",
+        "name": "Process Dispenser Data",
+        "func": "// Process discovery messages from dispensers\nconst topic = msg.topic;\nconst parts = topic.split('/');\n\n// Ignore broadcast messages\nif (parts[2] === 'broadcast') return null;\n\n// Extract dispenser ID from topic\nconst dispenserId = parts[2];\n\n// Get existing dispensers from global context\nconst dispensers = global.get('dispensers') || {};\n\n// Just updating timestamp and status for pings\nif (parts[3] === 'ping') {\n    if (dispensers[dispenserId]) {\n        dispensers[dispenserId].lastUpdate = new Date().toISOString();\n        dispensers[dispenserId].status = msg.payload.status;\n    }\n}\n// Handle discovery/status messages\nelse {\n    dispensers[dispenserId] = {\n        id: dispenserId,\n        ...msg.payload,\n        lastUpdate: new Date().toISOString()\n    };\n}\n\n// Store back to global context\nglobal.set('dispensers', dispensers);\n\n// Create update message for WebSocket and dashboard\nconst allDispensers = Object.values(dispensers);\n\n// Return update message\nreturn {\n    topic: \"dispensers/updated\",\n    payload: {\n        type: \"dispensers\",\n        data: allDispensers\n    }\n};",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 470,
+        "y": 100,
+        "wires": [
+            [
+                "502f08f09d14a608",
+                "f11e594d7b7f6d79"
+            ]
+        ],
+        "outputLabels": [
+            "2"
+        ]
+    },
+    {
+        "id": "b03fd335330404c4",
+        "type": "mqtt in",
+        "z": "9cad5f5c3b701873",
+        "name": "Status Listener",
+        "topic": "medipi/dispensers/+/status",
+        "qos": "1",
+        "datatype": "auto-detect",
+        "broker": "broker-config",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 220,
+        "y": 160,
+        "wires": [
+            [
+                "889cf1cbe43ec23a"
+            ]
+        ]
+    },
+    {
+        "id": "502f08f09d14a608",
+        "type": "debug",
+        "z": "9cad5f5c3b701873",
+        "name": "Dispenser Data Debug",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 880,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "851e988b83067689",
+        "type": "http in",
+        "z": "9cad5f5c3b701873",
+        "name": "Get Dispensers API",
+        "url": "/api/dispensers",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 230,
+        "y": 460,
+        "wires": [
+            [
+                "fc256166c1d808e4"
+            ]
+        ]
+    },
+    {
+        "id": "fc256166c1d808e4",
+        "type": "function",
+        "z": "9cad5f5c3b701873",
+        "name": "Get Dispensers",
+        "func": "// Get all dispensers from global context\nconst dispensers = global.get('dispensers') || {};\nconst dispenserList = Object.values(dispensers);\n\n// Format response\nmsg.payload = {\n    items: dispenserList,\n    totalCount: dispenserList.length,\n};\n\n// Set content type\nmsg.headers = {\n    \"Content-Type\": \"application/json\"\n};\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 460,
+        "wires": [
+            [
+                "b79ba1721cfb6199"
+            ]
+        ]
+    },
+    {
+        "id": "b79ba1721cfb6199",
+        "type": "http response",
+        "z": "9cad5f5c3b701873",
+        "name": "API Response",
+        "statusCode": "",
+        "headers": {},
+        "x": 720,
+        "y": 460,
+        "wires": []
+    },
+    {
+        "id": "27c0f67bb2022fa0",
+        "type": "http in",
+        "z": "9cad5f5c3b701873",
+        "name": "Send Schedules API",
+        "url": "/api/dispensers/:id/schedules",
+        "method": "post",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 230,
+        "y": 680,
+        "wires": [
+            [
+                "918b94b56380c598"
+            ]
+        ]
+    },
+    {
+        "id": "918b94b56380c598",
+        "type": "function",
+        "z": "9cad5f5c3b701873",
+        "name": "Forward Schedules",
+        "func": "// Get dispenser ID from URL parameter\nconst dispenserId = msg.req.params.id;\nconst schedules = msg.payload;\n\n// Check if this dispenser exists\nconst dispensers = global.get('dispensers') || {};\nconst dispenser = dispensers[dispenserId];\n\nif (!dispenser) {\n    // Dispenser not found\n    msg.statusCode = 404;\n    msg.payload = { error: \"Dispenser not found\" };\n    return msg;\n}\n\n// Log the sync operation\nnode.log(`Syncing ${Array.isArray(schedules) ? schedules.length : 1} schedules to dispenser ${dispenserId}`);\n\n// Update the message properties\nmsg.topic = `medipi/dispensers/${dispenserId}/schedules`;\nmsg.payload = schedules;\nmsg.qos = 1;\n\n// Set HTTP response properties for the HTTP response node\nmsg.statusCode = 202; // Accepted\nmsg.responsePayload = {\n    success: true,\n    message: \"Schedules sent\",\n    dispenser: dispenserId,\n    scheduleCount: Array.isArray(schedules) ? schedules.length : 1,\n    timestamp: new Date().toISOString()\n};\nmsg.headers = {\n    \"Content-Type\": \"application/json\"\n};\n\n// Return the message object to be used by both nodes\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 470,
+        "y": 680,
+        "wires": [
+            [
+                "97c68d045b1c9c21",
+                "410ee09a2ba79dfa",
+                "2a5f6909047dc016"
+            ]
+        ],
+        "outputLabels": [
+            "2"
+        ]
+    },
+    {
+        "id": "410ee09a2ba79dfa",
+        "type": "mqtt out",
+        "z": "9cad5f5c3b701873",
+        "name": "Send Schedules",
+        "topic": "",
+        "qos": "1",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "broker-config",
+        "x": 720,
+        "y": 720,
+        "wires": []
+    },
+    {
+        "id": "97c68d045b1c9c21",
+        "type": "http response",
+        "z": "9cad5f5c3b701873",
+        "name": "Schedules Response",
+        "statusCode": "",
+        "headers": {},
+        "x": 740,
+        "y": 660,
+        "wires": []
+    },
+    {
+        "id": "f11e594d7b7f6d79",
+        "type": "websocket out",
+        "z": "9cad5f5c3b701873",
+        "name": "WS Out Dispensers",
+        "server": "ab434e8e3b852131",
+        "client": "",
+        "x": 870,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "b6db51674dbe3353",
+        "type": "http in",
+        "z": "9cad5f5c3b701873",
+        "name": "Scan API",
+        "url": "/api/scan",
+        "method": "post",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 260,
+        "y": 540,
+        "wires": [
+            [
+                "665fe7878cf169f3"
+            ]
+        ]
+    },
+    {
+        "id": "665fe7878cf169f3",
+        "type": "function",
+        "z": "9cad5f5c3b701873",
+        "name": "Scan",
+        "func": "// Prepare the scan request\nconst mqttMsg = {\n    topic: \"medipi/discovery/broadcast\",\n    payload: {\n        action: \"scan\",\n        from: \"hub-api\",\n        timestamp: new Date().toISOString()\n    },\n    qos: 1\n};\n\n// Prepare HTTP response\nconst httpResponse = {\n    statusCode: 202, // Accepted\n    payload: {\n        success: true,\n        message: \"Scan initiated\",\n        timestamp: new Date().toISOString()\n    },\n    headers: {\n        \"Content-Type\": \"application/json\"\n    }\n};\n\n// Return both messages\nreturn [mqttMsg, httpResponse];",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 510,
+        "y": 540,
+        "wires": [
+            [
+                "50b23d5eebd8281f"
+            ]
+        ],
+        "outputLabels": [
+            "2"
+        ]
+    },
+    {
+        "id": "50b23d5eebd8281f",
+        "type": "mqtt out",
+        "z": "9cad5f5c3b701873",
+        "name": "Scan dispensors",
+        "topic": "",
+        "qos": "1",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "broker-config",
+        "x": 730,
+        "y": 540,
+        "wires": []
+    },
+    {
+        "id": "2a5f6909047dc016",
+        "type": "debug",
+        "z": "9cad5f5c3b701873",
+        "name": "debug 2",
+        "active": true,
+        "tosidebar": true,
+        "console": true,
+        "tostatus": true,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "payload",
+        "statusType": "auto",
+        "x": 710,
+        "y": 780,
+        "wires": []
+    },
+    {
+        "id": "82bb07caa0fab448",
+        "type": "mqtt in",
+        "z": "9cad5f5c3b701873",
+        "name": "Logs Listener",
+        "topic": "medipi/dispensers/+/logs",
+        "qos": "1",
+        "datatype": "auto-detect",
+        "broker": "broker-config",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 230,
+        "y": 340,
+        "wires": [
+            [
+                "7e60c511df96f935"
+            ]
+        ]
+    },
+    {
+        "id": "7e60c511df96f935",
+        "type": "function",
+        "z": "9cad5f5c3b701873",
+        "name": "Process Logs",
+        "func": "// Updated Process Logs Function for Node-RED\n// This replaces the existing \"Process Logs\" function\n\nconst logData = msg.payload;\n\nnode.log(`Processing log: ${logData.dispenserId} - ${logData.status}`);\n\n// Prepare message for HTTP request node\n// This will be sent to HTTP request node configured for POST to localhost:3000/api/logs\nconst httpMsg = {\n    payload: logData,\n    method: 'POST',\n    url: 'http://localhost:3000/api/logs',\n    headers: {\n        'Content-Type': 'application/json'\n    }\n};\n\n\nreturn httpMsg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 340,
+        "wires": [
+            [
+                "logs_api_request"
+            ]
+        ]
+    },
+    {
+        "id": "cf970be1aeb7af6e",
+        "type": "mqtt in",
+        "z": "9cad5f5c3b701873",
+        "name": "Ping Listener",
+        "topic": "medipi/dispensers/+/ping",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "broker-config",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 230,
+        "y": 220,
+        "wires": [
+            [
+                "889cf1cbe43ec23a"
+            ]
+        ]
+    },
+    {
+        "id": "logs_api_request",
+        "type": "http request",
+        "z": "9cad5f5c3b701873",
+        "name": "Save Log to Database",
+        "method": "use",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 720,
+        "y": 340,
+        "wires": [
+            [
+                "logs_api_debug"
+            ]
+        ]
+    },
+    {
+        "id": "logs_api_debug",
+        "type": "debug",
+        "z": "9cad5f5c3b701873",
+        "name": "Database Save Result",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 980,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "broker-config",
+        "type": "mqtt-broker",
+        "name": "MediPi Broker",
+        "broker": "localhost",
+        "port": "1883",
+        "clientid": "node-red-medipi",
+        "autoConnect": true,
+        "usetls": false,
+        "compatmode": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "medipi/hub/status",
+        "birthQos": "1",
+        "birthRetain": "true",
+        "birthPayload": "{\"status\":\"ONLINE\",\"timestamp\":\"$(timestamp)\"}",
+        "closeTopic": "medipi/hub/status",
+        "closeQos": "1",
+        "closePayload": "{\"status\":\"OFFLINE\",\"timestamp\":\"$(timestamp)\"}",
+        "willTopic": "medipi/hub/status",
+        "willQos": "1",
+        "willPayload": "{\"status\":\"UNEXPECTED_OFFLINE\",\"timestamp\":\"$(timestamp)\"}"
+    },
+    {
+        "id": "ab434e8e3b852131",
+        "type": "websocket-listener",
+        "path": "/ws/dispensers",
+        "wholemsg": "false"
+    }
+]
