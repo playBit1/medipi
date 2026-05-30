@@ -60,7 +60,7 @@ MediPi is an automated medication dispensing system designed for healthcare faci
 ### Central Hub (Raspberry Pi 4)
 
 - Raspberry Pi 4 (4GB+ RAM recommended)
-- MicroSD card (32GB+)
+- MicroSD card
 - Ethernet connection or WiFi
 - Power supply
 
