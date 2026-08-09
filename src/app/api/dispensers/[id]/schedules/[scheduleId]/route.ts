@@ -21,16 +21,19 @@ export async function GET(
         dispenserId: (await params).id,
       },
       include: {
-        patient: true,
         dispenser: {
           include: {
+            patient: true,
             chambers: true,
           },
         },
-        chambers: {
+        scheduleItems: {
           include: {
-            chamber: true,
-            medication: true,
+            chamber: {
+              include: {
+                medication: true,
+              },
+            },
           },
         },
       },
@@ -73,7 +76,7 @@ export async function PUT(
         dispenserId: (await params).id,
       },
       include: {
-        chambers: true,
+        scheduleItems: true,
       },
     });
 
@@ -137,23 +140,27 @@ export async function PUT(
     // Update chamber assignments if provided
     if (data.chamberAssignments && data.chamberAssignments.length > 0) {
       // Delete existing chamber contents
-      await prisma.chamberContent.deleteMany({
+      await prisma.scheduleItem.deleteMany({
         where: { scheduleId: (await params).scheduleId },
       });
 
-      // Create new chamber contents
+      // Create new schedule items and update chamber medication
       for (const assignment of data.chamberAssignments) {
         if (assignment.medicationId) {
-          await prisma.chamberContent.create({
-            data: {
-              chamberId: assignment.chamberId,
-              medicationId: assignment.medicationId,
-              scheduleId: (await params).scheduleId,
-              dosageAmount: assignment.dosageAmount || 1,
-              currentAmount: 30, // Default amount for new assignments
-            },
+          // Update the physical chamber to hold this medication
+          await prisma.chamber.update({
+            where: { id: assignment.chamberId },
+            data: { medicationId: assignment.medicationId },
           });
         }
+        
+        await prisma.scheduleItem.create({
+          data: {
+            chamberId: assignment.chamberId,
+            scheduleId: (await params).scheduleId,
+            dosageAmount: assignment.dosageAmount || 1,
+          },
+        });
       }
     }
 
@@ -161,10 +168,13 @@ export async function PUT(
     const finalSchedule = await prisma.schedule.findUnique({
       where: { id: (await params).scheduleId },
       include: {
-        chambers: {
+        scheduleItems: {
           include: {
-            chamber: true,
-            medication: true,
+            chamber: {
+              include: {
+                medication: true,
+              }
+            },
           },
         },
       },
@@ -198,7 +208,7 @@ export async function DELETE(
         dispenserId: (await params).id,
       },
       include: {
-        chambers: true,
+        scheduleItems: true,
       },
     });
 
@@ -209,8 +219,8 @@ export async function DELETE(
       );
     }
 
-    // Delete related chamber contents first
-    await prisma.chamberContent.deleteMany({
+    // Delete related schedule items first
+    await prisma.scheduleItem.deleteMany({
       where: { scheduleId: (await params).scheduleId },
     });
 

@@ -100,19 +100,21 @@ export default function DispenserDetailPage() {
           const fullSchedule = await response.json();
 
           // Extract chamber assignments with medication information
-          const chamberAssignments = fullSchedule.chambers.map(
-            (chamberContent: {
-              chamber: { chamberNumber: any };
-              medication: { id: any; name: any; dosageUnit: any };
+          const chamberAssignments = fullSchedule.scheduleItems.map(
+            (scheduleItem: {
+              chamber: {
+                chamberNumber: any;
+                medication: { id: any; name: any; dosageUnit: any };
+              };
               dosageAmount: any;
             }) => ({
-              chamber: chamberContent.chamber.chamberNumber,
+              chamber: scheduleItem.chamber.chamberNumber,
               medication: {
-                id: chamberContent.medication.id,
-                name: chamberContent.medication.name,
-                dosageUnit: chamberContent.medication.dosageUnit,
+                id: scheduleItem.chamber.medication.id,
+                name: scheduleItem.chamber.medication.name,
+                dosageUnit: scheduleItem.chamber.medication.dosageUnit,
               },
-              dosageAmount: chamberContent.dosageAmount,
+              dosageAmount: scheduleItem.dosageAmount,
             })
           );
 

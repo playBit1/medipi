@@ -28,7 +28,7 @@ async function main(): Promise<void> {
   // Clean up existing data if needed
   console.log('Cleaning up existing data...');
   await prisma.dispenserLog.deleteMany({});
-  await prisma.chamberContent.deleteMany({});
+  await prisma.scheduleItem.deleteMany({});
   await prisma.chamber.deleteMany({});
   await prisma.schedule.deleteMany({});
   await prisma.dispenserRfid.deleteMany({});
@@ -227,10 +227,20 @@ async function main(): Promise<void> {
   // Create 6 chambers for this dispenser
   const chambers = [];
   for (let i = 1; i <= 6; i++) {
+    let medicationId = null;
+    let currentAmount = 0;
+    
+    // Assign meds to first 3 chambers
+    if (i === 1) { medicationId = medications[1].id; currentAmount = 30; } // Panadol
+    if (i === 2) { medicationId = medications[3].id; currentAmount = 30; } // Lisinopril
+    if (i === 3) { medicationId = medications[4].id; currentAmount = 30; } // Metformin
+
     const chamber = await prisma.chamber.create({
       data: {
         dispenserId: dispenser.id,
         chamberNumber: i,
+        medicationId,
+        currentAmount
       },
     });
     chambers.push(chamber);
@@ -262,7 +272,6 @@ async function main(): Promise<void> {
   const schedule = await prisma.schedule.create({
     data: {
       dispenserId: dispenser.id,
-      patientId: patient.id,
       time: 8, // 8:00 AM
       startDate: new Date(),
       endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
@@ -272,32 +281,27 @@ async function main(): Promise<void> {
 
   // Create chamber content for the schedule
   // Use chambers 1, 2, and 3 with different medications including common ones
-  const chamberAssignments: ChamberAssignment[] = [
+  const chamberAssignments = [
     {
       chamberId: chambers[0].id,
-      medicationId: medications[1].id,
       dosageAmount: 2,
     }, // Panadol
     {
       chamberId: chambers[1].id,
-      medicationId: medications[3].id,
       dosageAmount: 1,
     }, // Lisinopril
     {
       chamberId: chambers[2].id,
-      medicationId: medications[4].id,
       dosageAmount: 1,
     }, // Metformin
   ];
 
   for (const assignment of chamberAssignments) {
-    await prisma.chamberContent.create({
+    await prisma.scheduleItem.create({
       data: {
         chamberId: assignment.chamberId,
-        medicationId: assignment.medicationId,
         scheduleId: schedule.id,
         dosageAmount: assignment.dosageAmount,
-        currentAmount: 30, // Starting amount
       },
     });
   }

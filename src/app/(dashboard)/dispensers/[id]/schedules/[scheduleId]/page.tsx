@@ -19,26 +19,22 @@ type ScheduleDetails = Schedule & {
     serialNumber: string;
     chambers: Chamber[];
   };
-  patient: {
-    id: string;
-    name: string;
-  };
-  chambers: {
+  scheduleItems: {
     id: string;
     chamberId: string;
-    medicationId: string;
     dosageAmount: number;
-    currentAmount: number;
     chamber: {
       id: string;
       chamberNumber: number;
-    };
-    medication: {
-      id: string;
-      name: string;
-      dosageUnit: string;
-      stockLevel: number;
-      stockThreshold: number;
+      medicationId: string | null;
+      currentAmount: number;
+      medication: {
+        id: string;
+        name: string;
+        dosageUnit: string;
+        stockLevel: number;
+        stockThreshold: number;
+      } | null;
     };
   }[];
   // Add createdAt property
@@ -96,11 +92,11 @@ export default function ScheduleDetailPage() {
           : '',
         isActive: data.isActive,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        chamberAssignments: data.chambers.map((c: any) => ({
-          chamberId: c.chamberId,
-          chamberNumber: c.chamber.chamberNumber,
-          medicationId: c.medicationId,
-          dosageAmount: c.dosageAmount,
+        chamberAssignments: data.scheduleItems.map((si: any) => ({
+          chamberId: si.chamberId,
+          chamberNumber: si.chamber.chamberNumber,
+          medicationId: si.chamber.medication?.id || '',
+          dosageAmount: si.dosageAmount,
         })),
       });
     } catch (err) {
@@ -348,9 +344,9 @@ export default function ScheduleDetailPage() {
           <div className='flex items-center gap-2'>
             <span className='font-semibold'>Patient:</span>
             <Link
-              href={`/patients/${schedule.patient?.id}`}
+              href={`/patients/${schedule.dispenser.patient?.id}`}
               className='link link-primary'>
-              {schedule.patient?.name}
+              {schedule.dispenser.patient?.name}
             </Link>
           </div>
         </div>
@@ -545,7 +541,7 @@ export default function ScheduleDetailPage() {
               <div className='divider'></div>
               <h3 className='font-semibold'>Assigned Medications</h3>
 
-              {schedule.chambers.length > 0 ? (
+              {schedule.scheduleItems.length > 0 ? (
                 <div className='overflow-x-auto'>
                   <table className='table w-full'>
                     <thead>
@@ -558,39 +554,43 @@ export default function ScheduleDetailPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {schedule.chambers
+                      {schedule.scheduleItems
                         .sort(
                           (a, b) =>
                             a.chamber.chamberNumber - b.chamber.chamberNumber
                         )
-                        .map((chamber) => (
-                          <tr key={chamber.id}>
-                            <td>{chamber.chamber.chamberNumber}</td>
+                        .map((si) => (
+                          <tr key={si.id}>
+                            <td>{si.chamber.chamberNumber}</td>
                             <td>
-                              <Link
-                                href={`/medications/${chamber.medicationId}`}
-                                className='link link-hover link-primary'>
-                                {chamber.medication.name}
-                              </Link>
+                              {si.chamber.medication ? (
+                                <Link
+                                  href={`/medications/${si.chamber.medication.id}`}
+                                  className='link link-hover link-primary'>
+                                  {si.chamber.medication.name}
+                                </Link>
+                              ) : (
+                                <span className='text-gray-500'>Unknown</span>
+                              )}
                             </td>
                             <td>
-                              {chamber.dosageAmount}{' '}
-                              {chamber.medication.dosageUnit}
-                              {chamber.dosageAmount !== 1 &&
-                              chamber.medication.dosageUnit !== 'mg' &&
-                              chamber.medication.dosageUnit !== 'ml'
+                              {si.dosageAmount}{' '}
+                              {si.chamber.medication?.dosageUnit || 'unit'}
+                              {si.dosageAmount !== 1 &&
+                              si.chamber.medication?.dosageUnit !== 'mg' &&
+                              si.chamber.medication?.dosageUnit !== 'ml'
                                 ? 's'
                                 : ''}
                             </td>
-                            <td>{chamber.currentAmount} / 30</td>
+                            <td>{si.chamber.currentAmount} / 30</td>
                             <td>
-                              {chamber.currentAmount <
-                              chamber.dosageAmount * 2 ? (
+                              {si.chamber.currentAmount <
+                              si.dosageAmount * 2 ? (
                                 <span className='badge badge-error'>
                                   Critical
                                 </span>
-                              ) : chamber.currentAmount <
-                                chamber.dosageAmount * 5 ? (
+                              ) : si.chamber.currentAmount <
+                                si.dosageAmount * 5 ? (
                                 <span className='badge badge-warning'>Low</span>
                               ) : (
                                 <span className='badge badge-success'>OK</span>

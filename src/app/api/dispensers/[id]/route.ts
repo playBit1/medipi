@@ -140,7 +140,7 @@ export async function DELETE(
         schedules: true,
         chambers: {
           include: {
-            chamberContent: true,
+            scheduleItems: true,
           },
         },
         dispenserLogs: true,
@@ -179,7 +179,7 @@ export async function DELETE(
 
     // Check if dispenser has chamber content
     const hasChamberContent = dispenser.chambers.some(
-      (chamber) => chamber.chamberContent.length > 0
+      (chamber) => chamber.scheduleItems.length > 0
     );
 
     if (hasChamberContent) {

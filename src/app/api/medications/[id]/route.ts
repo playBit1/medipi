@@ -19,25 +19,25 @@ export async function GET(
       include: {
         chambers: {
           include: {
-            chamber: {
+            dispenser: {
               include: {
-                dispenser: {
-                  include: {
-                    patient: {
-                      select: {
-                        id: true,
-                        name: true,
-                      },
-                    },
+                patient: {
+                  select: {
+                    id: true,
+                    name: true,
                   },
                 },
               },
             },
-            schedule: {
-              select: {
-                id: true,
-                time: true,
-                isActive: true,
+            scheduleItems: {
+              include: {
+                schedule: {
+                  select: {
+                    id: true,
+                    time: true,
+                    isActive: true,
+                  },
+                },
               },
             },
           },
@@ -55,18 +55,20 @@ export async function GET(
     // Transform the data to match our expected output shape
     const formattedMedication = {
       ...medication,
-      chambers: medication.chambers.map((cc) => ({
-        id: cc.id,
-        chamberNumber: cc.chamber.chamberNumber,
-        dispenser: {
-          id: cc.chamber.dispenser.id,
-          serialNumber: cc.chamber.dispenser.serialNumber,
-          patient: cc.chamber.dispenser.patient,
-        },
-        schedule: cc.schedule,
-        dosageAmount: cc.dosageAmount,
-        currentAmount: cc.currentAmount,
-      })),
+      chambers: medication.chambers.flatMap((chamber) => 
+        chamber.scheduleItems.map((si) => ({
+          id: si.id,
+          chamberNumber: chamber.chamberNumber,
+          dispenser: {
+            id: chamber.dispenser.id,
+            serialNumber: chamber.dispenser.serialNumber,
+            patient: chamber.dispenser.patient,
+          },
+          schedule: si.schedule,
+          dosageAmount: si.dosageAmount,
+          currentAmount: chamber.currentAmount,
+        }))
+      ),
     };
 
     return NextResponse.json(formattedMedication);

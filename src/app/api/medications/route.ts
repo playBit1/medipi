@@ -80,21 +80,16 @@ export async function GET(request: NextRequest) {
     const medicationsWithUsage = await Promise.all(
       medications.map(async (med) => {
         // Count unique dispensers by fetching all chambers with this medication
-        // and then counting unique dispenser IDs in JavaScript
-        const chamberContents = await prisma.chamberContent.findMany({
+        const chambers = await prisma.chamber.findMany({
           where: { medicationId: med.id },
           select: {
-            chamber: {
-              select: {
-                dispenserId: true,
-              },
-            },
+            dispenserId: true,
           },
         });
 
         // Extract dispenser IDs and get unique count using a Set
         const uniqueDispenserIds = new Set(
-          chamberContents.map((cc) => cc.chamber.dispenserId)
+          chambers.map((c) => c.dispenserId)
         );
 
         return {
