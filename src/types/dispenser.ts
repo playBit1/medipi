@@ -40,6 +40,8 @@ export type Chamber = {
   id: string;
   dispenserId: string;
   chamberNumber: number;
+  medicationId?: string | null;
+  currentAmount?: number;
 };
 
 export type Schedule = {
@@ -48,7 +50,6 @@ export type Schedule = {
   startDate: Date | string;
   endDate: Date | string | null;
   isActive: boolean;
-  patientId: string;
   dispenserId: string;
 };
 

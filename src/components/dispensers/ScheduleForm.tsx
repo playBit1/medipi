@@ -22,7 +22,6 @@ type ScheduleFormData = {
 
 type ScheduleFormProps = {
   dispenserId: string;
-  patientId: string;
   chambers: Chamber[];
   initialData?: ScheduleFormData;
   onSubmit: (data: ScheduleFormData) => Promise<void>;

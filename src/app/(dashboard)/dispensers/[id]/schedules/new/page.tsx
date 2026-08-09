@@ -159,8 +159,7 @@ export default function NewSchedulePage() {
       </div>
 
       <ScheduleForm
-        dispenserId={dispenserId}
-        patientId={dispenser.patient.id}
+        dispenserId={dispenser.id}
         chambers={dispenser.chambers}
         onSubmit={handleSubmit}
       />

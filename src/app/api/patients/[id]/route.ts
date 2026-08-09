@@ -22,18 +22,13 @@ export async function GET(
             id: true,
             serialNumber: true,
             status: true,
-          },
-        },
-        schedules: {
-          select: {
-            id: true,
-            time: true,
-            isActive: true,
-            startDate: true,
-            endDate: true,
-            dispenser: {
+            schedules: {
               select: {
-                serialNumber: true,
+                id: true,
+                time: true,
+                isActive: true,
+                startDate: true,
+                endDate: true,
               },
             },
           },
@@ -45,7 +40,25 @@ export async function GET(
       return NextResponse.json({ error: 'Patient not found' }, { status: 404 });
     }
 
-    return NextResponse.json(patient);
+    const { dispenser, ...patientData } = patient;
+    const mappedSchedules = dispenser?.schedules?.map((s) => ({
+      ...s,
+      dispenser: {
+        serialNumber: dispenser.serialNumber,
+      },
+    })) || [];
+
+    const formattedPatient = {
+      ...patientData,
+      dispenser: dispenser ? {
+        id: dispenser.id,
+        serialNumber: dispenser.serialNumber,
+        status: dispenser.status,
+      } : null,
+      schedules: mappedSchedules,
+    };
+
+    return NextResponse.json(formattedPatient);
   } catch (error) {
     console.error('Error fetching patient:', error);
     return NextResponse.json(
@@ -124,7 +137,6 @@ export async function DELETE(
       where: { id: (await params).id },
       include: {
         dispenser: true,
-        schedules: true,
       },
     });
 
@@ -138,17 +150,6 @@ export async function DELETE(
         {
           error:
             'Cannot delete patient with assigned dispenser. Unassign dispenser first.',
-        },
-        { status: 400 }
-      );
-    }
-
-    // Check if patient has schedules
-    if (patient.schedules.length > 0) {
-      return NextResponse.json(
-        {
-          error:
-            'Cannot delete patient with active schedules. Delete schedules first.',
         },
         { status: 400 }
       );

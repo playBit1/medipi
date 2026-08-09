@@ -30,10 +30,13 @@ export async function GET(
     const schedules = await prisma.schedule.findMany({
       where: { dispenserId: (await params).id },
       include: {
-        chambers: {
+        scheduleItems: {
           include: {
-            chamber: true,
-            medication: true,
+            chamber: {
+              include: {
+                medication: true,
+              },
+            },
           },
         },
       },
@@ -129,7 +132,6 @@ export async function POST(
     const schedule = await prisma.schedule.create({
       data: {
         dispenserId: (await params).id,
-        patientId: dispenser.patient.id,
         time: data.time,
         startDate: new Date(data.startDate),
         endDate: data.endDate ? new Date(data.endDate) : null,
@@ -137,29 +139,35 @@ export async function POST(
       },
     });
 
-    // Create chamber content entries
+    // Create schedule items and assign medication to chamber
     for (const assignment of data.chamberAssignments) {
       if (assignment.medicationId) {
-        await prisma.chamberContent.create({
-          data: {
-            chamberId: assignment.chamberId,
-            medicationId: assignment.medicationId,
-            scheduleId: schedule.id,
-            dosageAmount: assignment.dosageAmount || 1,
-            currentAmount: 30, // Default initial amount
-          },
+        await prisma.chamber.update({
+          where: { id: assignment.chamberId },
+          data: { medicationId: assignment.medicationId },
         });
       }
+      
+      await prisma.scheduleItem.create({
+        data: {
+          chamberId: assignment.chamberId,
+          scheduleId: schedule.id,
+          dosageAmount: assignment.dosageAmount || 1,
+        },
+      });
     }
 
     // Fetch the created schedule with related data
     const createdSchedule = await prisma.schedule.findUnique({
       where: { id: schedule.id },
       include: {
-        chambers: {
+        scheduleItems: {
           include: {
-            chamber: true,
-            medication: true,
+            chamber: {
+              include: {
+                medication: true,
+              },
+            },
           },
         },
       },
