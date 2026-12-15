@@ -13,8 +13,9 @@ RUN npm install
 COPY . .
 
 # Set environment variables
+# NEXTAUTH_SECRET is not baked into the image. Pass it at runtime:
+#   docker run -e NEXTAUTH_SECRET="$(openssl rand -base64 32)" ...
 ENV DATABASE_URL="file:./dev.db"
-ENV NEXTAUTH_SECRET="REMOVED_SECRET"
 ENV NEXTAUTH_URL="http://localhost:3000"
 ENV NEXT_PUBLIC_NODE_RED_URL="http://localhost:1880"
 ENV NEXT_PUBLIC_NODE_RED_WS="ws://localhost:1880/ws/dispensers"
