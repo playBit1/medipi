@@ -37,23 +37,24 @@ MediPi is an automated medication dispensing system designed for healthcare faci
    - Buzzer for alerts
    - Python-based hardware controller
 
-## 📱 Features
+## 📱 Status
 
-### Web Dashboard
+### Working
 
-- **Patient Management**: Add, edit, and assign patients to dispensers ✅
-- **Medication Inventory**: Track stock levels and set low-stock alerts ❌
-- **Schedule Creation**: Define medication schedules with time and dosage ✅
-- **Real-time Monitoring**: View dispenser status and recent dispensing events ✅
-- **Alert Dashboard**: Monitor missed doses and system issues ❌
+- **Patients and dispensers**: add and edit patients, and assign each one to a dispenser
+- **Schedules**: set times, medications and doses, then send them to the dispenser over MQTT
+- **Monitoring**: dispenser status and recent dispensing events on the dashboard
+- **Offline mode**: each dispenser stores its schedules and keeps running without the network
+- **Patient feedback**: OLED messages and buzzer alerts when a dose is due
 
-### Dispenser Functionality
+### In progress
 
-- **RFID Authentication**: Secure patient verification before dispensing 🟨
-- **Scheduled Dispensing**: Automatic alerts when medication is due ✅
-- **Offline Mode**: Continue operation even without network connectivity ✅
-- **Hardware Control**: Precise servo control for accurate dispensing ❌
-- **User Feedback**: OLED display and audio alerts for patient guidance ✅
+- **RFID check**: the dispenser waits for a matching tag before it dispenses; this needs more testing on the hardware
+
+### Next
+
+- Finish low-stock and missed-dose alerts
+- Make the servos dispense accurately on the physical unit
 
 ## 🔧 Hardware Requirements
 
@@ -74,6 +75,25 @@ MediPi is an automated medication dispensing system designed for healthcare faci
 - PCA9685 servo driver board
 - 4.5/5V power supply (3A+)
 
+## 🚀 Run it locally
+
+You need Node.js. No dispenser hardware is required for the web dashboard.
+
+```sh
+git clone https://github.com/playBit1/medipi.git
+cd medipi
+npm install
+cp .env.example .env      # then set NEXTAUTH_SECRET
+npx prisma generate
+npx prisma migrate deploy
+npm run db:seed
+npm run dev
+```
+
+Open http://localhost:3000 and sign in with a demo account from `prisma/seed.ts`.
+
+Live dispenser data also needs an MQTT broker and Node-RED with `node-red-flows.json` imported. To try the dispenser side without a Raspberry Pi, use [medipi-simulator](https://github.com/playBit1/medipi-simulator).
+
 ## 🛠️ Development
 
 ### Tech Stack
@@ -88,7 +108,7 @@ MediPi is an automated medication dispensing system designed for healthcare faci
 
 - Developed as part of the Embedded Systems unit final project
 
---
+---
 
 ## ⚠️ Disclaimer
 
